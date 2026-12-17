@@ -12,14 +12,6 @@ A modular Bank Management System built with Python and Flask, featuring a respon
 - **Multi-Page Web UI:** Responsive Flask dashboard with dedicated views for Dashboard, Accounts, Transactions, and History.
 - **Modular Architecture:** Clean separation between storage, account logic, transaction handling, web routes, and terminal UI.
 
-## Pages Overview
-
-| Route | Page | Purpose |
-| :--- | :--- | :--- |
-| `/` | Dashboard | Combined balance, KPIs, recent transactions, and quick account access |
-| `/accounts` | Accounts | Create new accounts, check balances, and browse all holders |
-| `/transactions` | Transactions | Deposit, withdraw, and internal transfer forms |
-| `/history` | History | Account-wise passbook statements with inflow and outflow totals |
 
 ## Tech Stack
 
