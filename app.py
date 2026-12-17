@@ -1,183 +1,140 @@
-from flask import Flask, flash, redirect, render_template, request, url_for
+import math
+from flask import Flask, jsonify, render_template, request
 import account
 import storage
 import transactions
 
 app = Flask(__name__)
-app.secret_key = "bank_secret_key"
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 31536000
 
 
-@app.template_filter("money")
-def format_money(value):
+def parse_amount(raw_value):
     try:
-        return f"{float(value):,.2f}"
+        value = float(str(raw_value).strip())
     except (TypeError, ValueError):
-        return "0.00"
+        return None
+    if not math.isfinite(value):
+        return None
+    return value
 
 
-def get_summary():
+def build_state():
     all_accounts = account.get_all_accounts()
+    all_tx = storage.load_transactions()
     total_balance = round(sum(info["balance"] for info in all_accounts.values()), 2)
-    return all_accounts, total_balance
+    return {
+        "accounts": all_accounts,
+        "transactions": all_tx,
+        "total_balance": total_balance
+    }
+
+
+@app.after_request
+def apply_cache_headers(response):
+    if request.path.startswith("/api/") or response.mimetype == "text/html":
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/")
 def home():
-    all_accounts, total_balance = get_summary()
-    all_tx = storage.load_transactions()
-    recent_tx = []
-    for tx in reversed(all_tx[-6:]):
-        owner = all_accounts.get(tx["account_no"])
-        recent_tx.append({
-            "account_no": tx["account_no"],
-            "name": owner["name"] if owner else "Unknown",
-            "type": tx["type"],
-            "amount": tx["amount"],
-            "balance": tx["balance"],
-            "time": tx["time"]
-        })
-
-    return render_template(
-        "index.html",
-        all_accounts=all_accounts,
-        total_balance=total_balance,
-        tx_count=len(all_tx),
-        recent_tx=recent_tx,
-        active_page="home"
-    )
+    return render_template("index.html", active_page="home", initial_state=build_state())
 
 
 @app.route("/accounts")
 def accounts_page():
-    all_accounts, total_balance = get_summary()
-    check_acc = request.args.get("check_acc", "").strip()
-    checked_account = account.get_account(check_acc) if check_acc else None
-
-    return render_template(
-        "accounts.html",
-        all_accounts=all_accounts,
-        total_balance=total_balance,
-        check_acc=check_acc,
-        checked_account=checked_account,
-        active_page="accounts"
-    )
+    return render_template("index.html", active_page="accounts", initial_state=build_state())
 
 
 @app.route("/transactions")
 def transactions_page():
-    all_accounts, total_balance = get_summary()
-    prefill_acc = request.args.get("acc", "").strip()
-
-    return render_template(
-        "transactions.html",
-        all_accounts=all_accounts,
-        total_balance=total_balance,
-        prefill_acc=prefill_acc,
-        active_page="transactions"
-    )
+    return render_template("index.html", active_page="transactions", initial_state=build_state())
 
 
 @app.route("/history")
 def history_page():
-    all_accounts, total_balance = get_summary()
-    history_acc = request.args.get("history_acc", "").strip()
-    history_owner = account.get_account(history_acc) if history_acc else None
-    raw_rows = transactions.get_history(history_acc) if history_acc else None
-    history_rows = list(reversed(raw_rows)) if raw_rows is not None else None
-
-    total_in = 0.0
-    total_out = 0.0
-    if raw_rows:
-        for tx in raw_rows:
-            if tx["type"] in ("Opening Deposit", "Deposit", "Transfer In"):
-                total_in += tx["amount"]
-            else:
-                total_out += tx["amount"]
-
-    return render_template(
-        "history.html",
-        all_accounts=all_accounts,
-        total_balance=total_balance,
-        history_acc=history_acc,
-        history_owner=history_owner,
-        history_rows=history_rows,
-        total_in=round(total_in, 2),
-        total_out=round(total_out, 2),
-        active_page="history"
-    )
+    return render_template("index.html", active_page="history", initial_state=build_state())
 
 
-@app.route("/create", methods=["POST"])
-def create():
-    name = request.form.get("name", "").strip()
-    raw_balance = request.form.get("balance", "0").strip()
+@app.route("/api/state", methods=["GET"])
+def api_state():
+    return jsonify({"ok": True, "state": build_state()})
+
+
+@app.route("/api/accounts", methods=["POST"])
+def api_create_account():
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()
+    balance = parse_amount(data.get("balance", 0))
 
     if name == "":
-        flash("Name cannot be empty!", "error")
-        return redirect(url_for("accounts_page"))
+        return jsonify({"ok": False, "message": "Name cannot be empty!", "state": build_state()}), 400
 
-    try:
-        balance = float(raw_balance)
-    except ValueError:
-        flash("Please enter a valid number!", "error")
-        return redirect(url_for("accounts_page"))
+    if balance is None:
+        return jsonify({"ok": False, "message": "Please enter a valid number!", "state": build_state()}), 400
 
     if balance < 0:
-        flash("Balance cannot be negative!", "error")
-        return redirect(url_for("accounts_page"))
+        return jsonify({"ok": False, "message": "Balance cannot be negative!", "state": build_state()}), 400
 
     acc_no = account.create_account(name, balance)
-    flash(f"Account created successfully! Your Account Number: {acc_no}", "success")
-    return redirect(url_for("accounts_page", check_acc=acc_no))
+    return jsonify({
+        "ok": True,
+        "message": f"Account created successfully! Your Account Number: {acc_no}",
+        "account_no": acc_no,
+        "state": build_state()
+    })
 
 
-@app.route("/deposit", methods=["POST"])
-def deposit():
-    acc_no = request.form.get("acc_no", "").strip()
-    raw_amount = request.form.get("amount", "").strip()
+@app.route("/api/accounts/delete", methods=["POST"])
+def api_delete_account():
+    data = request.get_json(silent=True) or {}
+    acc_no = str(data.get("acc_no", "")).strip()
 
-    try:
-        amount = float(raw_amount)
-    except ValueError:
-        flash("Please enter a valid number!", "error")
-        return redirect(url_for("transactions_page", acc=acc_no))
+    if acc_no == "":
+        return jsonify({"ok": False, "message": "Account number is required!", "state": build_state()}), 400
+
+    ok, msg = account.delete_account(acc_no)
+    return jsonify({"ok": ok, "message": msg, "state": build_state()}), (200 if ok else 404)
+
+
+@app.route("/api/deposit", methods=["POST"])
+def api_deposit():
+    data = request.get_json(silent=True) or {}
+    acc_no = str(data.get("acc_no", "")).strip()
+    amount = parse_amount(data.get("amount"))
+
+    if amount is None:
+        return jsonify({"ok": False, "message": "Please enter a valid number!", "state": build_state()}), 400
 
     ok, msg = transactions.deposit(acc_no, amount)
-    flash(msg, "success" if ok else "error")
-    return redirect(url_for("transactions_page", acc=acc_no))
+    return jsonify({"ok": ok, "message": msg, "state": build_state()}), (200 if ok else 400)
 
 
-@app.route("/withdraw", methods=["POST"])
-def withdraw():
-    acc_no = request.form.get("acc_no", "").strip()
-    raw_amount = request.form.get("amount", "").strip()
+@app.route("/api/withdraw", methods=["POST"])
+def api_withdraw():
+    data = request.get_json(silent=True) or {}
+    acc_no = str(data.get("acc_no", "")).strip()
+    amount = parse_amount(data.get("amount"))
 
-    try:
-        amount = float(raw_amount)
-    except ValueError:
-        flash("Please enter a valid number!", "error")
-        return redirect(url_for("transactions_page", acc=acc_no))
+    if amount is None:
+        return jsonify({"ok": False, "message": "Please enter a valid number!", "state": build_state()}), 400
 
     ok, msg = transactions.withdraw(acc_no, amount)
-    flash(msg, "success" if ok else "error")
-    return redirect(url_for("transactions_page", acc=acc_no))
+    return jsonify({"ok": ok, "message": msg, "state": build_state()}), (200 if ok else 400)
 
 
-@app.route("/transfer", methods=["POST"])
-def transfer():
-    from_acc = request.form.get("from_acc", "").strip()
-    to_acc = request.form.get("to_acc", "").strip()
-    raw_amount = request.form.get("amount", "").strip()
+@app.route("/api/transfer", methods=["POST"])
+def api_transfer():
+    data = request.get_json(silent=True) or {}
+    from_acc = str(data.get("from_acc", "")).strip()
+    to_acc = str(data.get("to_acc", "")).strip()
+    amount = parse_amount(data.get("amount"))
 
-    try:
-        amount = float(raw_amount)
-    except ValueError:
-        flash("Please enter a valid number!", "error")
-        return redirect(url_for("transactions_page"))
+    if amount is None:
+        return jsonify({"ok": False, "message": "Please enter a valid number!", "state": build_state()}), 400
 
     ok, msg = transactions.transfer(from_acc, to_acc, amount)
-    flash(msg, "success" if ok else "error")
-    return redirect(url_for("transactions_page"))
+    return jsonify({"ok": ok, "message": msg, "state": build_state()}), (200 if ok else 400)
 
 
 if __name__ == "__main__":

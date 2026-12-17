@@ -1,138 +1,291 @@
-{% extends "base.html" %}
-{% block title %}Dashboard | Bank Management System{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
-{% block page_subtitle %}Monitor balances, accounts, and latest ledger movements{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=2">
+</head>
+<body data-initial-page="{{ active_page }}">
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a href="/" data-nav="home" class="brand">
+                <span class="brand-mark">B</span>
+                <span class="brand-copy">
+                    <span class="brand-name">Bank System</span>
+                    <span class="brand-sub">Core Ledger Console</span>
+                </span>
+            </a>
 
-{% block content %}
-{% set acc_count = all_accounts|length %}
-{% set avg_bal = (total_balance / acc_count) if acc_count > 0 else 0 %}
+            <nav class="nav-list">
+                <a href="/" data-nav="home" class="nav-link {% if active_page == 'home' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/accounts" data-nav="accounts" class="nav-link {% if active_page == 'accounts' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Accounts</span>
+                </a>
+                <a href="/transactions" data-nav="transactions" class="nav-link {% if active_page == 'transactions' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+                    <span>Transactions</span>
+                </a>
+                <a href="/history" data-nav="history" class="nav-link {% if active_page == 'history' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+                    <span>History</span>
+                </a>
+            </nav>
 
-<section class="hero-card">
-    <div class="hero-main">
-        <span class="hero-kicker">COMBINED HOLDINGS</span>
-        <div class="hero-amount">Rs. {{ total_balance|money }}</div>
-        <p class="hero-caption">Live balance across {{ acc_count }} registered bank account{% if acc_count != 1 %}s{% endif %}.</p>
-    </div>
-    <div class="hero-actions">
-        <a href="{{ url_for('transactions_page') }}" class="btn btn-gold">Move Funds</a>
-        <a href="{{ url_for('accounts_page') }}" class="btn btn-ghost-light">New Account</a>
-    </div>
-</section>
-
-<section class="kpi-grid">
-    <div class="kpi-card">
-        <span class="kpi-label">Active Accounts</span>
-        <span class="kpi-value">{{ acc_count }}</span>
-        <span class="kpi-foot">Saved in local ledger</span>
-    </div>
-    <div class="kpi-card">
-        <span class="kpi-label">Total Transactions</span>
-        <span class="kpi-value">{{ tx_count }}</span>
-        <span class="kpi-foot">Recorded operations</span>
-    </div>
-    <div class="kpi-card">
-        <span class="kpi-label">Average Balance</span>
-        <span class="kpi-value">Rs. {{ avg_bal|money }}</span>
-        <span class="kpi-foot">Per account average</span>
-    </div>
-</section>
-
-<section class="dashboard-grid">
-    <div class="card">
-        <div class="card-head">
-            <div>
-                <h2>Recent Transactions</h2>
-                <p class="card-desc">Latest activity across all accounts</p>
+            <div class="sidebar-summary">
+                <span class="summary-label">Total Vault Balance</span>
+                <span class="summary-value" id="sidebar-total-balance">Rs. 0.00</span>
+                <span class="summary-meta" id="sidebar-acc-count">0 active accounts</span>
             </div>
-            <a href="{{ url_for('history_page') }}" class="section-link">View Statements</a>
+        </aside>
+
+        <div class="main-shell">
+            <header class="page-header">
+                <div class="header-copy">
+                    <h1 class="page-title" id="page-title">Dashboard</h1>
+                    <p class="page-subtitle" id="page-subtitle">Monitor balances, accounts, and latest ledger movements</p>
+                </div>
+                <div class="header-right">
+                    <button type="button" class="btn-refresh" id="refresh-btn">Sync</button>
+                    <div class="header-pill">
+                        <span class="pill-label">Total Balance</span>
+                        <span class="pill-value" id="header-total-balance">Rs. 0.00</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div id="alert-box"></div>
+
+                <section class="page-view {% if active_page == 'home' %}active{% endif %}" id="view-home">
+                    <div class="hero-card">
+                        <div class="hero-main">
+                            <span class="hero-kicker">COMBINED HOLDINGS</span>
+                            <div class="hero-amount" id="hero-amount">Rs. 0.00</div>
+                            <p class="hero-caption" id="hero-caption">Live balance across 0 registered bank accounts.</p>
+                        </div>
+                        <div class="hero-actions">
+                            <a href="/transactions" data-nav="transactions" class="btn btn-gold">Move Funds</a>
+                            <a href="/accounts" data-nav="accounts" class="btn btn-ghost-light">New Account</a>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <span class="kpi-label">Active Accounts</span>
+                            <span class="kpi-value" id="kpi-acc-count">0</span>
+                            <span class="kpi-foot">Saved in local ledger</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Total Transactions</span>
+                            <span class="kpi-value" id="kpi-tx-count">0</span>
+                            <span class="kpi-foot">Recorded operations</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Average Balance</span>
+                            <span class="kpi-value" id="kpi-avg-bal">Rs. 0.00</span>
+                            <span class="kpi-foot">Per account average</span>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>Recent Transactions</h2>
+                                    <p class="card-desc">Latest activity across all accounts</p>
+                                </div>
+                                <a href="/history" data-nav="history" class="section-link">View Statements</a>
+                            </div>
+                            <div id="home-recent-wrap"></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>Bank Accounts</h2>
+                                    <p class="card-desc">Quick access to every account</p>
+                                </div>
+                                <a href="/accounts" data-nav="accounts" class="section-link">Manage</a>
+                            </div>
+                            <div id="home-accounts-wrap"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="page-view {% if active_page == 'accounts' %}active{% endif %}" id="view-accounts">
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>Create New Account</h2>
+                                    <p class="card-desc">Generates a unique 6-digit account number</p>
+                                </div>
+                            </div>
+                            <form id="create-form" class="form-stack">
+                                <div class="field">
+                                    <label for="create-name">Account Holder Name</label>
+                                    <input id="create-name" type="text" name="name" placeholder="Enter full name" required>
+                                </div>
+                                <div class="field">
+                                    <label for="create-balance">Initial Balance (Rs.)</label>
+                                    <input id="create-balance" type="number" name="balance" step="0.01" min="0" value="0" required>
+                                </div>
+                                <button type="submit" id="create-btn" class="btn btn-primary btn-block">Create Account</button>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h2>Check Account Balance</h2>
+                                    <p class="card-desc">Look up holder details or delete an account</p>
+                                </div>
+                            </div>
+                            <form id="check-form" class="form-stack">
+                                <div class="field">
+                                    <label for="check-acc">Account Number</label>
+                                    <input id="check-acc" type="text" name="check_acc" list="account-list" placeholder="Enter 6-digit account number" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block">Check Account</button>
+                            </form>
+                            <div id="check-result"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>All Bank Accounts</h2>
+                                <p class="card-desc" id="accounts-count-desc">0 total accounts stored in ledger</p>
+                            </div>
+                        </div>
+                        <div id="accounts-table-wrap"></div>
+                    </div>
+                </section>
+
+                <section class="page-view {% if active_page == 'transactions' %}active{% endif %}" id="view-transactions">
+                    <div class="grid-2">
+                        <div class="card card-accent-green">
+                            <div class="card-head">
+                                <div>
+                                    <h2>Deposit Money</h2>
+                                    <p class="card-desc">Add funds directly into an account</p>
+                                </div>
+                                <span class="badge badge-in">Credit</span>
+                            </div>
+                            <form id="deposit-form" class="form-stack">
+                                <div class="field">
+                                    <label for="dep-acc">Account Number</label>
+                                    <input id="dep-acc" type="text" name="acc_no" list="account-list" placeholder="Enter 6-digit account number" required>
+                                </div>
+                                <div class="field">
+                                    <label for="dep-amt">Deposit Amount (Rs.)</label>
+                                    <input id="dep-amt" type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+                                </div>
+                                <button type="submit" id="dep-btn" class="btn btn-success btn-block">Confirm Deposit</button>
+                            </form>
+                        </div>
+
+                        <div class="card card-accent-red">
+                            <div class="card-head">
+                                <div>
+                                    <h2>Withdraw Money</h2>
+                                    <p class="card-desc">Deduct funds from an existing balance</p>
+                                </div>
+                                <span class="badge badge-out">Debit</span>
+                            </div>
+                            <form id="withdraw-form" class="form-stack">
+                                <div class="field">
+                                    <label for="wd-acc">Account Number</label>
+                                    <input id="wd-acc" type="text" name="acc_no" list="account-list" placeholder="Enter 6-digit account number" required>
+                                </div>
+                                <div class="field">
+                                    <label for="wd-amt">Withdrawal Amount (Rs.)</label>
+                                    <input id="wd-amt" type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+                                </div>
+                                <button type="submit" id="wd-btn" class="btn btn-danger btn-block">Confirm Withdrawal</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card card-accent-gold">
+                        <div class="card-head">
+                            <div>
+                                <h2>Transfer Money</h2>
+                                <p class="card-desc">Move funds instantly from sender to receiver</p>
+                            </div>
+                            <span class="badge badge-tout">Internal Transfer</span>
+                        </div>
+                        <form id="transfer-form" class="transfer-grid">
+                            <div class="field">
+                                <label for="tr-from">Sender Account No</label>
+                                <input id="tr-from" type="text" name="from_acc" list="account-list" placeholder="From account number" required>
+                            </div>
+                            <div class="field">
+                                <label for="tr-to">Receiver Account No</label>
+                                <input id="tr-to" type="text" name="to_acc" list="account-list" placeholder="To account number" required>
+                            </div>
+                            <div class="field">
+                                <label for="tr-amt">Amount (Rs.)</label>
+                                <input id="tr-amt" type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+                            </div>
+                            <button type="submit" id="tr-btn" class="btn btn-gold transfer-submit">Send Transfer</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Account Directory</h2>
+                                <p class="card-desc">Reference balances before submitting a transfer</p>
+                            </div>
+                        </div>
+                        <div id="tx-accounts-wrap"></div>
+                    </div>
+                </section>
+
+                <section class="page-view {% if active_page == 'history' %}active{% endif %}" id="view-history">
+                    <div class="card">
+                        <div class="card-head">
+                            <div>
+                                <h2>Statement Lookup</h2>
+                                <p class="card-desc">Enter an account number or tap a saved account below</p>
+                            </div>
+                        </div>
+
+                        <form id="history-form" class="lookup-bar">
+                            <input id="history-acc" type="text" name="history_acc" list="account-list" placeholder="Enter 6-digit account number" required>
+                            <button type="submit" class="btn btn-primary">View Statement</button>
+                        </form>
+
+                        <div id="history-pills" class="account-pills"></div>
+                    </div>
+
+                    <div id="history-content"></div>
+                </section>
+            </main>
         </div>
-
-        {% if recent_tx|length == 0 %}
-            <div class="empty-state">No transactions recorded yet.</div>
-        {% else %}
-            <span class="scroll-hint">Swipe horizontally to view all columns</span>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Date & Time</th>
-                            <th>Account</th>
-                            <th>Type</th>
-                            <th class="num">Amount</th>
-                            <th class="num">Balance</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for tx in recent_tx %}
-                            {% set is_in = tx["type"] in ("Opening Deposit", "Deposit", "Transfer In") %}
-                            <tr>
-                                <td class="col-date">{{ tx["time"] }}</td>
-                                <td>
-                                    <a href="{{ url_for('history_page', history_acc=tx['account_no']) }}" class="table-link mono">{{ tx["account_no"] }}</a>
-                                    <span class="cell-sep">&middot;</span>
-                                    <span>{{ tx["name"] }}</span>
-                                </td>
-                                <td>
-                                    {% if tx["type"] in ("Opening Deposit", "Deposit") %}
-                                        <span class="badge badge-in">{{ tx["type"] }}</span>
-                                    {% elif tx["type"] == "Withdraw" %}
-                                        <span class="badge badge-out">{{ tx["type"] }}</span>
-                                    {% elif tx["type"] == "Transfer In" %}
-                                        <span class="badge badge-tin">{{ tx["type"] }}</span>
-                                    {% else %}
-                                        <span class="badge badge-tout">{{ tx["type"] }}</span>
-                                    {% endif %}
-                                </td>
-                                <td class="num col-amount {{ 'amt-in' if is_in else 'amt-out' }}">
-                                    {{ "+" if is_in else "-" }} Rs. {{ tx["amount"]|money }}
-                                </td>
-                                <td class="num col-balance">Rs. {{ tx["balance"]|money }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% endif %}
     </div>
 
-    <div class="card">
-        <div class="card-head">
-            <div>
-                <h2>Bank Accounts</h2>
-                <p class="card-desc">Quick access to every account</p>
+    <div class="modal-backdrop" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <div class="modal-card">
+            <h3 id="delete-modal-title">Delete Account</h3>
+            <p id="delete-modal-text">Are you sure you want to delete this account?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-muted" id="delete-cancel-btn">Cancel</button>
+                <button type="button" class="btn btn-danger" id="delete-confirm-btn">Delete Account</button>
             </div>
-            <a href="{{ url_for('accounts_page') }}" class="section-link">Manage</a>
         </div>
-
-        {% if all_accounts|length == 0 %}
-            <div class="empty-state">No accounts found yet. Create your first account to get started.</div>
-        {% else %}
-            <span class="scroll-hint">Swipe horizontally to view all columns</span>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Account No</th>
-                            <th>Holder Name</th>
-                            <th class="num">Balance</th>
-                            <th class="num">Statement</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for acc_no, info in all_accounts.items() %}
-                            <tr>
-                                <td class="mono">{{ acc_no }}</td>
-                                <td class="strong-cell">{{ info["name"] }}</td>
-                                <td class="num col-balance">Rs. {{ info["balance"]|money }}</td>
-                                <td class="num">
-                                    <a href="{{ url_for('history_page', history_acc=acc_no) }}" class="chip-link">Open</a>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% endif %}
     </div>
-</section>
-{% endblock %}
+
+    <datalist id="account-list"></datalist>
+
+    <script id="initial-state" type="application/json">{{ initial_state | tojson }}</script>
+    <script src="{{ url_for('static', filename='app.js') }}?v=2"></script>
+</body>
+</html>

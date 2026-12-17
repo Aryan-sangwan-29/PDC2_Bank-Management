@@ -31,3 +31,20 @@ def get_account(acc_no):
 
 def get_all_accounts():
     return storage.load_accounts()
+
+
+def delete_account(acc_no):
+    accounts = storage.load_accounts()
+    if acc_no not in accounts:
+        return False, "Account not found!"
+
+    name = accounts[acc_no]["name"]
+    del accounts[acc_no]
+    storage.save_accounts(accounts)
+
+    transactions = storage.load_transactions()
+    remaining = [tx for tx in transactions if tx["account_no"] != acc_no]
+    if len(remaining) != len(transactions):
+        storage.save_transactions(remaining)
+
+    return True, f"Account {acc_no} ({name}) deleted successfully!"

@@ -16,9 +16,10 @@ def main():
         print("5. Transfer Money")
         print("6. Transaction History")
         print("7. Show All Accounts")
-        print("8. Exit")
+        print("8. Delete Account")
+        print("9. Exit")
 
-        choice = input(Fore.YELLOW + "Enter your choice (1-8): ").strip()
+        choice = input(Fore.YELLOW + "Enter your choice (1-9): ").strip()
 
         if choice == "1":
             name = input("Enter account holder name: ").strip()
@@ -93,11 +94,24 @@ def main():
                 print(tabulate(rows, headers=headers, tablefmt="grid"))
 
         elif choice == "8":
+            acc_no = input("Enter account number to delete: ").strip()
+            acc = account.get_account(acc_no)
+            if acc is None:
+                print(Fore.RED + "Account not found!")
+                continue
+            confirm = input(Fore.YELLOW + f"Delete {acc['name']} ({acc_no})? (y/n): ").strip().lower()
+            if confirm in ("y", "yes"):
+                ok, msg = account.delete_account(acc_no)
+                print((Fore.GREEN if ok else Fore.RED) + msg)
+            else:
+                print(Fore.CYAN + "Deletion cancelled.")
+
+        elif choice == "9":
             print(Fore.CYAN + "Thank you for using Bank Management System. Goodbye!")
             break
 
         else:
-            print(Fore.RED + "Invalid choice! Please select an option between 1 and 8.")
+            print(Fore.RED + "Invalid choice! Please select an option between 1 and 9.")
 
 
 main()

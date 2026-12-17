@@ -977,3 +977,132 @@ th.num, td.num {
         padding: 11px 13px;
     }
 }
+.page-view {
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.page-view.active {
+    display: flex;
+}
+
+.history-kpis {
+    margin-bottom: 20px;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-refresh {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-refresh:hover {
+    background-color: var(--gold-soft);
+    border-color: var(--gold);
+}
+
+.btn-refresh:disabled,
+.btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.alert-close {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+.chip-danger {
+    background-color: var(--red-bg);
+    border-color: #f3c1bc;
+    color: var(--red);
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.chip-danger:hover {
+    background-color: var(--red);
+    border-color: var(--red);
+    color: #ffffff;
+}
+
+.btn-muted {
+    background-color: var(--surface-alt);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+}
+
+.btn-muted:hover {
+    background-color: var(--border);
+}
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 35, 64, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+}
+
+.modal-backdrop.open {
+    display: flex;
+}
+
+.modal-card {
+    width: 100%;
+    max-width: 420px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--red);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(15, 35, 64, 0.25);
+}
+
+.modal-card h3 {
+    font-size: 18px;
+    color: var(--ink);
+    margin-bottom: 8px;
+}
+
+.modal-card p {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 20px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
