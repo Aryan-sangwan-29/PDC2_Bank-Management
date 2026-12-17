@@ -1,0 +1,9 @@
+blinker==1.9.0       # Signals support used internally by Flask for event notifications
+click==8.5.1         # Command-line toolkit used internally by Flask (e.g., flask CLI)
+colorama==0.4.6      # Colored terminal output in main.py and transactions.py
+Flask==3.1.3         # Web framework powering app.py routes, forms, and the browser dashboard
+itsdangerous==2.2.0  # Signs session cookies and flash messages securely using secret_key
+Jinja2==3.1.6        # Template engine that renders dynamic HTML files in templates/
+MarkupSafe==3.0.4    # Safely escapes HTML characters to prevent XSS (used by Jinja2 and Flask)
+tabulate==0.10.0     # Formats accounts and transaction history as grid tables in the terminal
+Werkzeug==3.1.9      # Core WSGI toolkit for Flask routing, HTTP handling, and the dev server

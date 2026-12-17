@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Accounts | Bank Management System{% endblock %}
+{% block page_title %}Accounts{% endblock %}
+{% block page_subtitle %}Create new accounts, look up balances, and manage holders{% endblock %}
+
+{% block content %}
+<section class="grid-2">
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>Create New Account</h2>
+                <p class="card-desc">Generates a unique 6-digit account number</p>
+            </div>
+        </div>
+        <form method="POST" action="{{ url_for('create') }}" class="form-stack">
+            <div class="field">
+                <label for="create-name">Account Holder Name</label>
+                <input id="create-name" type="text" name="name" placeholder="Enter full name" required>
+            </div>
+            <div class="field">
+                <label for="create-balance">Initial Balance (Rs.)</label>
+                <input id="create-balance" type="number" name="balance" step="0.01" min="0" value="0" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>Check Account Balance</h2>
+                <p class="card-desc">Look up holder details by account number</p>
+            </div>
+        </div>
+        <form method="GET" action="{{ url_for('accounts_page') }}" class="form-stack">
+            <div class="field">
+                <label for="check-acc">Account Number</label>
+                <input id="check-acc" type="text" name="check_acc" list="account-list" value="{{ check_acc }}" placeholder="Enter 6-digit account number" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Check Account</button>
+        </form>
+
+        {% if check_acc %}
+            {% if checked_account %}
+                <div class="account-spotlight">
+                    <div class="spotlight-top">
+                        <div>
+                            <span class="spotlight-label">Account Holder</span>
+                            <div class="spotlight-name">{{ checked_account["name"] }}</div>
+                        </div>
+                        <span class="mono spotlight-acc">#{{ check_acc }}</span>
+                    </div>
+                    <div class="spotlight-bal">Rs. {{ checked_account["balance"]|money }}</div>
+                    <div class="spotlight-actions">
+                        <a href="{{ url_for('transactions_page', acc=check_acc) }}" class="chip-link">Transact</a>
+                        <a href="{{ url_for('history_page', history_acc=check_acc) }}" class="chip-link">View History</a>
+                    </div>
+                </div>
+            {% else %}
+                <div class="inline-error">Account number {{ check_acc }} was not found.</div>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2>All Bank Accounts</h2>
+            <p class="card-desc">{{ all_accounts|length }} total account{% if all_accounts|length != 1 %}s{% endif %} stored in ledger</p>
+        </div>
+    </div>
+
+    {% if all_accounts|length == 0 %}
+        <div class="empty-state">No accounts found yet.</div>
+    {% else %}
+        <span class="scroll-hint">Swipe horizontally to view all columns</span>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Account No</th>
+                        <th>Holder Name</th>
+                        <th class="num">Available Balance</th>
+                        <th class="num">Quick Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for acc_no, info in all_accounts.items() %}
+                        <tr>
+                            <td class="mono">{{ acc_no }}</td>
+                            <td class="strong-cell">{{ info["name"] }}</td>
+                            <td class="num col-balance">Rs. {{ info["balance"]|money }}</td>
+                            <td class="num action-cell">
+                                <a href="{{ url_for('transactions_page', acc=acc_no) }}" class="chip-link">Transact</a>
+                                <a href="{{ url_for('history_page', history_acc=acc_no) }}" class="chip-link chip-gold">Statement</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+
+<datalist id="account-list">
+    {% for acc_no, info in all_accounts.items() %}
+        <option value="{{ acc_no }}">{{ info["name"] }} (Rs. {{ info["balance"]|money }})</option>
+    {% endfor %}
+</datalist>
+{% endblock %}

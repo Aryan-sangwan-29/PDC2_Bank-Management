@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Transactions | Bank Management System{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block page_subtitle %}Deposit, withdraw, or transfer funds between accounts{% endblock %}
+
+{% block content %}
+<section class="grid-2">
+    <div class="card card-accent-green">
+        <div class="card-head">
+            <div>
+                <h2>Deposit Money</h2>
+                <p class="card-desc">Add funds directly into an account</p>
+            </div>
+            <span class="badge badge-in">Credit</span>
+        </div>
+        <form method="POST" action="{{ url_for('deposit') }}" class="form-stack">
+            <div class="field">
+                <label for="dep-acc">Account Number</label>
+                <input id="dep-acc" type="text" name="acc_no" list="account-list" value="{{ prefill_acc }}" placeholder="Enter 6-digit account number" required>
+            </div>
+            <div class="field">
+                <label for="dep-amt">Deposit Amount (Rs.)</label>
+                <input id="dep-amt" type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+            </div>
+            <button type="submit" class="btn btn-success btn-block">Confirm Deposit</button>
+        </form>
+    </div>
+
+    <div class="card card-accent-red">
+        <div class="card-head">
+            <div>
+                <h2>Withdraw Money</h2>
+                <p class="card-desc">Deduct funds from an existing balance</p>
+            </div>
+            <span class="badge badge-out">Debit</span>
+        </div>
+        <form method="POST" action="{{ url_for('withdraw') }}" class="form-stack">
+            <div class="field">
+                <label for="wd-acc">Account Number</label>
+                <input id="wd-acc" type="text" name="acc_no" list="account-list" value="{{ prefill_acc }}" placeholder="Enter 6-digit account number" required>
+            </div>
+            <div class="field">
+                <label for="wd-amt">Withdrawal Amount (Rs.)</label>
+                <input id="wd-amt" type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+            </div>
+            <button type="submit" class="btn btn-danger btn-block">Confirm Withdrawal</button>
+        </form>
+    </div>
+</section>
+
+<section class="card card-accent-gold">
+    <div class="card-head">
+        <div>
+            <h2>Transfer Money</h2>
+            <p class="card-desc">Move funds instantly from sender to receiver</p>
+        </div>
+        <span class="badge badge-tout">Internal Transfer</span>
+    </div>
+    <form method="POST" action="{{ url_for('transfer') }}" class="transfer-grid">
+        <div class="field">
+            <label for="tr-from">Sender Account No</label>
+            <input id="tr-from" type="text" name="from_acc" list="account-list" value="{{ prefill_acc }}" placeholder="From account number" required>
+        </div>
+        <div class="field">
+            <label for="tr-to">Receiver Account No</label>
+            <input id="tr-to" type="text" name="to_acc" list="account-list" placeholder="To account number" required>
+        </div>
+        <div class="field">
+            <label for="tr-amt">Amount (Rs.)</label>
+            <input id="tr-amt" type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+        </div>
+        <button type="submit" class="btn btn-gold transfer-submit">Send Transfer</button>
+    </form>
+</section>
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2>Account Directory</h2>
+            <p class="card-desc">Reference balances before submitting a transfer</p>
+        </div>
+    </div>
+    {% if all_accounts|length == 0 %}
+        <div class="empty-state">No accounts available yet.</div>
+    {% else %}
+        <span class="scroll-hint">Swipe horizontally to view all columns</span>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Account No</th>
+                        <th>Holder Name</th>
+                        <th class="num">Balance</th>
+                        <th class="num">Select</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for acc_no, info in all_accounts.items() %}
+                        <tr>
+                            <td class="mono">{{ acc_no }}</td>
+                            <td class="strong-cell">{{ info["name"] }}</td>
+                            <td class="num col-balance">Rs. {{ info["balance"]|money }}</td>
+                            <td class="num action-cell">
+                                <a href="{{ url_for('transactions_page', acc=acc_no) }}" class="chip-link">Use</a>
+                                <a href="{{ url_for('history_page', history_acc=acc_no) }}" class="chip-link chip-gold">Statement</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+
+<datalist id="account-list">
+    {% for acc_no, info in all_accounts.items() %}
+        <option value="{{ acc_no }}">{{ info["name"] }} (Rs. {{ info["balance"]|money }})</option>
+    {% endfor %}
+</datalist>
+{% endblock %}

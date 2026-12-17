@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Bank Management System{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Monitor balances, accounts, and latest ledger movements{% endblock %}
+
+{% block content %}
+{% set acc_count = all_accounts|length %}
+{% set avg_bal = (total_balance / acc_count) if acc_count > 0 else 0 %}
+
+<section class="hero-card">
+    <div class="hero-main">
+        <span class="hero-kicker">COMBINED HOLDINGS</span>
+        <div class="hero-amount">Rs. {{ total_balance|money }}</div>
+        <p class="hero-caption">Live balance across {{ acc_count }} registered bank account{% if acc_count != 1 %}s{% endif %}.</p>
+    </div>
+    <div class="hero-actions">
+        <a href="{{ url_for('transactions_page') }}" class="btn btn-gold">Move Funds</a>
+        <a href="{{ url_for('accounts_page') }}" class="btn btn-ghost-light">New Account</a>
+    </div>
+</section>
+
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <span class="kpi-label">Active Accounts</span>
+        <span class="kpi-value">{{ acc_count }}</span>
+        <span class="kpi-foot">Saved in local ledger</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Total Transactions</span>
+        <span class="kpi-value">{{ tx_count }}</span>
+        <span class="kpi-foot">Recorded operations</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Average Balance</span>
+        <span class="kpi-value">Rs. {{ avg_bal|money }}</span>
+        <span class="kpi-foot">Per account average</span>
+    </div>
+</section>
+
+<section class="dashboard-grid">
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>Recent Transactions</h2>
+                <p class="card-desc">Latest activity across all accounts</p>
+            </div>
+            <a href="{{ url_for('history_page') }}" class="section-link">View Statements</a>
+        </div>
+
+        {% if recent_tx|length == 0 %}
+            <div class="empty-state">No transactions recorded yet.</div>
+        {% else %}
+            <span class="scroll-hint">Swipe horizontally to view all columns</span>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Account</th>
+                            <th>Type</th>
+                            <th class="num">Amount</th>
+                            <th class="num">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_tx %}
+                            {% set is_in = tx["type"] in ("Opening Deposit", "Deposit", "Transfer In") %}
+                            <tr>
+                                <td class="col-date">{{ tx["time"] }}</td>
+                                <td>
+                                    <a href="{{ url_for('history_page', history_acc=tx['account_no']) }}" class="table-link mono">{{ tx["account_no"] }}</a>
+                                    <span class="cell-sep">&middot;</span>
+                                    <span>{{ tx["name"] }}</span>
+                                </td>
+                                <td>
+                                    {% if tx["type"] in ("Opening Deposit", "Deposit") %}
+                                        <span class="badge badge-in">{{ tx["type"] }}</span>
+                                    {% elif tx["type"] == "Withdraw" %}
+                                        <span class="badge badge-out">{{ tx["type"] }}</span>
+                                    {% elif tx["type"] == "Transfer In" %}
+                                        <span class="badge badge-tin">{{ tx["type"] }}</span>
+                                    {% else %}
+                                        <span class="badge badge-tout">{{ tx["type"] }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="num col-amount {{ 'amt-in' if is_in else 'amt-out' }}">
+                                    {{ "+" if is_in else "-" }} Rs. {{ tx["amount"]|money }}
+                                </td>
+                                <td class="num col-balance">Rs. {{ tx["balance"]|money }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>Bank Accounts</h2>
+                <p class="card-desc">Quick access to every account</p>
+            </div>
+            <a href="{{ url_for('accounts_page') }}" class="section-link">Manage</a>
+        </div>
+
+        {% if all_accounts|length == 0 %}
+            <div class="empty-state">No accounts found yet. Create your first account to get started.</div>
+        {% else %}
+            <span class="scroll-hint">Swipe horizontally to view all columns</span>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Account No</th>
+                            <th>Holder Name</th>
+                            <th class="num">Balance</th>
+                            <th class="num">Statement</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for acc_no, info in all_accounts.items() %}
+                            <tr>
+                                <td class="mono">{{ acc_no }}</td>
+                                <td class="strong-cell">{{ info["name"] }}</td>
+                                <td class="num col-balance">Rs. {{ info["balance"]|money }}</td>
+                                <td class="num">
+                                    <a href="{{ url_for('history_page', history_acc=acc_no) }}" class="chip-link">Open</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
