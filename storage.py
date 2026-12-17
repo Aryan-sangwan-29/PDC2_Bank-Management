@@ -2,8 +2,9 @@ import json
 import os
 from datetime import datetime
 
-ACCOUNTS_FILE = "accounts.json"
-TRANSACTIONS_FILE = "transactions.json"
+DATA_DIR = "/tmp" if os.environ.get("VERCEL") else "."
+ACCOUNTS_FILE = os.path.join(DATA_DIR, "accounts.json")
+TRANSACTIONS_FILE = os.path.join(DATA_DIR, "transactions.json")
 
 
 def load_accounts():
