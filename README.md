@@ -2,7 +2,7 @@
 
 A modular Bank Management System built with Python and Flask, featuring a fast single-shell web dashboard with instant page switching alongside a terminal-based CLI interface.
 
-**Live Demo:** [View on Vercel](pdc2bank-management.vercel.app)  
+**Live Demo:** https://pdc2bank-management.vercel.app/
 **Repository:** [Aryan-sangwan-29/PDC2_Bank-Management](https://github.com/Aryan-sangwan-29/PDC2_Bank-Management)
 
 ## Features
