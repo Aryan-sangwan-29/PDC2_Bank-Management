@@ -55,7 +55,7 @@ This project uses JSON files for lightweight data storage. On serverless platfor
 
 ## Live Demo
 
-[View on Vercel]:(https://YOUR-VERCEL-LINK.vercel.app)  
+View on Vercel:  
 
 ## Repository
 
